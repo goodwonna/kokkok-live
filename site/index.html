@@ -25,7 +25,7 @@
     </div>
     <button type="button" class="rail-next" id="hrail-next" aria-label="다음 카드">›</button>
   </div>
-  <div class="tape" aria-label="오늘 매수 시그널"><span class="tape-lbl">오늘 매수 시그널</span><div class="tape-win"><div class="tape-in" data-draw="tape" data-source="signals"></div></div></div>
+  <div class="tape" aria-label="오늘 바뀐 시그널과 기준가 근처 ETF"><span class="tape-lbl">오늘의 시그널</span><div class="tape-win"><div class="tape-in" data-draw="tape" data-source="signals"></div></div></div>
   <div class="mkt"><div class="mkt-in">
     <div class="mkt-l"><b>오늘의 시장</b><span class="mkt-st"><span data-draw="stamp" data-k="macro" data-source="etfs pf_summary macro"></span></span></div>
     <div class="idx" data-draw="idx" data-source="macro" aria-label="시장 지표"></div>
@@ -44,12 +44,12 @@
         <div class="alegend" data-draw="alegend" data-source="pf_holdings pf_summary"></div></div>
       </div>
       <div class="box" id="pf-list">
-        <div class="tit"><h2>보유 ETF와 시그널</h2><span class="small muted">종목을 누르면 매매 시그널 탭에서 자세히 볼 수 있어요</span></div>
+        <div class="tit"><h2>보유 ETF <span class="rule-old">기존 규칙으로 운용</span></h2><span class="small muted">모의 투자는 시작할 때 정한 규칙(지지선 매수·손절·익절) 그대로 기록을 이어 가요. 종목을 누르면 새 시그널을 볼 수 있어요</span></div>
         <div class="pcards" data-draw="pfcards" data-source="pf_holdings etfs" role="list" aria-label="보유 ETF 카드"></div>
         <details class="more-t"><summary>보유 ETF 상세 표 보기</summary>
         <div class="tw">
           <table data-source="pf_holdings" data-row-key="ticker">
-            <thead><tr><th data-field="name">종목명</th><th data-field="sig_label">시그널</th><th data-field="action">오늘 할 일</th><th data-field="target_pct">목표 비중</th><th data-field="qty">보유수량</th><th data-field="avg">평균매수가</th><th data-field="close">현재가</th><th data-field="pnl">평가손익</th><th data-field="stop">손절가</th><th data-field="tp">목표가</th></tr></thead>
+            <thead><tr><th data-field="name">종목명</th><th data-field="sig_label">운용 규칙</th><th data-field="action">오늘 할 일</th><th data-field="target_pct">목표 비중</th><th data-field="qty">보유수량</th><th data-field="avg">평균매수가</th><th data-field="close">현재가</th><th data-field="pnl">평가손익</th><th data-field="stop">손절가</th><th data-field="tp">목표가</th></tr></thead>
             <tbody data-draw="pftable"></tbody>
           </table>
         </div>
@@ -72,6 +72,7 @@
         <summary>운영 원칙</summary>
         <div class="in">
           <ol class="rules">
+            <li><b>규칙</b>: 이 모의 투자는 2026-12-21 시작할 때 정한 규칙으로 계속 운용해요. 사이트의 매매 시그널은 2026-12-24부터 "절반만 팔기" 규칙으로 바뀌었고, 기록을 지우거나 새로 시작하지 않으려고 모의 투자는 그대로 두었어요.</li>
             <li><b>시작 자금</b>: 가상 1,000만원, 2026-12-21 첫 거래일부터 운용. 실제 주문은 하지 않아요.</li>
             <li><b>목표 비중</b>: 미국 S&P500 40% · 미국 나스닥100 20% · 코스피200 20% · 미국 배당 10% · 금리형(현금 대기) 10%.</li>
             <li><b>나눠 사기</b>: 첫날 시가에 비중의 절반, 나머지 절반은 1차 매수가(바로 아래 지지선)에 지정가로 걸어요. 금리형은 첫날 전액.</li>
@@ -99,11 +100,11 @@
       <div class="box" id="sig-rank">
         <div class="tit"><h2>시그널 랭킹</h2><span class="small muted"><span data-draw="stamp" data-k="sig" data-source="etfs pf_summary macro"></span> 기준을 바꿔 가며 30위까지 볼 수 있어요. 줄을 누르면 상세가 올라와요.</span></div>
         <div class="utabs wrap" role="group" aria-label="랭킹 기준">
-          <button type="button" data-rk="win" aria-pressed="true">승률 높은 순</button>
-          <button type="button" data-rk="r1m" aria-pressed="false">최근 1개월 수익률</button>
+          <button type="button" data-rk="near" aria-pressed="true">기준가 가까운 순</button>
+          <button type="button" data-rk="dd" aria-pressed="false">하락을 많이 줄인 순</button>
           <button type="button" data-rk="total" aria-pressed="false">3년 규칙 수익</button>
-          <button type="button" data-rk="near" aria-pressed="false">매수가 가까운 순</button>
-          <button type="button" data-rk="rr" aria-pressed="false">손익비 좋은 순</button>
+          <button type="button" data-rk="r1m" aria-pressed="false">최근 1개월 수익률</button>
+          <button type="button" data-rk="up" aria-pressed="false">기준가 위로 많이 오른 순</button>
           <button type="button" data-rk="low" aria-pressed="false">52주 저점권</button>
         </div>
         <p class="rkdesc small muted" data-draw="rkdesc"></p>
@@ -115,17 +116,17 @@
         </div>
       </div>
       <div class="box" id="sig-board">
-        <div class="tit"><h2>전체 ETF 시그널</h2><span class="small muted"><span data-draw="sigcount" data-source="signals"></span> 같은 규칙으로 계산했어요. 줄을 누르면 그 ETF의 차트와 근거가 아래에서 올라와요.</span></div>
+        <div class="tit"><h2>전체 ETF 시그널</h2><span class="small muted"><span data-draw="sigcount" data-source="signals"></span> 같은 규칙(기준가 = 200거래일 평균)으로 계산했어요. 줄을 누르면 그 ETF의 차트와 과거 기록이 아래에서 올라와요.</span></div>
         <div class="utabs" role="group" aria-label="시그널 필터">
           <button type="button" data-sf="all" aria-pressed="true">전체</button>
-          <button type="button" data-sf="buy" aria-pressed="false">매수 신호</button>
-          <button type="button" data-sf="near" aria-pressed="false">매수 근접</button>
-          <button type="button" data-sf="wait" aria-pressed="false">관망</button>
-          <button type="button" data-sf="hot" aria-pressed="false">과열</button>
+          <button type="button" data-sf="chg" aria-pressed="false">오늘 바뀐 ETF</button>
+          <button type="button" data-sf="near" aria-pressed="false">기준가 근처(3%)</button>
+          <button type="button" data-sf="full" aria-pressed="false">전부 보유</button>
+          <button type="button" data-sf="half" aria-pressed="false">절반 보유</button>
         </div>
         <div class="tw">
           <table data-source="signals" data-row-key="ticker">
-            <thead><tr><th data-field="name">종목명</th><th data-field="label">시그널</th><th data-field="close">현재가</th><th>가격 위치</th><th data-field="entry">매수가</th><th data-field="stop">손절가</th><th data-field="tp">목표가</th><th data-field="why">근거</th><th data-field="bt_win">과거 승률</th></tr></thead>
+            <thead><tr><th data-field="name">종목명</th><th data-field="label">지금 할 일</th><th data-field="close">현재가</th><th>기준가와 위치</th><th data-field="line">기준가</th><th data-field="gap_pct">기준가와 차이</th><th data-field="since">상태 시작일</th><th data-field="bt_total">3년 시험 (규칙 / 그냥 보유)</th></tr></thead>
             <tbody data-draw="sigtable"></tbody>
           </table>
         </div>
@@ -140,16 +141,17 @@
         <summary>시그널 규칙과 과거 성적</summary>
         <div class="in">
           <ol class="rules">
-            <li><b>매수가</b>: 현재가 바로 아래 지지선(20·60·120일선, 20일 저점 중 가장 가까운 것).</li>
-            <li><b>매수 신호</b>: 최근 2일 안에 20·60·120일선 1% 안까지 내려왔다가 그 위에서 전일보다 높게 마감(눌림 반등), 또는 20일 고점을 평소 1.5배 거래량으로 돌파.</li>
-            <li><b>매수 근접</b>: 매수가까지 3% 이내. <b>관망</b>: 그보다 멀 때. <b>과열</b>: RSI(14) 70 이상.</li>
-            <li><b>손절가</b>: 매수가 다음 지지선 × 0.97. 보유 중 종가가 손절가 아래면 <b>매도 신호</b>.</li>
-            <li><b>목표가</b>: 매수가 +10% (120일선 위 상승 추세면 +20%). 보유 중 평균매수가 대비 이만큼 오르면 <b>분할 익절</b>.</li>
-            <li>금리형 ETF는 제외. 과거 성적은 같은 규칙을 최근 3년 일봉에 적용(수수료 반영, 세금 제외).</li>
+            <li><b>기준가</b>: 최근 200거래일의 평균 가격이에요(분배금 반영). 매일 장 마감 후 다시 계산해요.</li>
+            <li><b>전부 보유</b>: 종가가 기준가보다 높으면 다 들고 있어요. <b>절반 보유</b>: 종가가 기준가보다 낮으면 절반만 들고 있어요.</li>
+            <li><b>절반 팔기</b>: 위에 있던 종가가 기준가 아래로 내려간 날, 다음 거래일 시가에 절반을 팔아요.</li>
+            <li><b>절반 채우기</b>: 아래에 있던 종가가 기준가를 넘은 날, 다음 거래일 시가에 판 만큼 다시 사요.</li>
+            <li>목표가·손절가는 없어요. 큰 하락 때 덜 잃는 것이 목적이고, 그냥 들고 있는 것보다 더 번다는 규칙이 아니에요.</li>
+            <li>약점: 기준가 근처에서 오르내리면 사고팔기를 반복할 수 있고, 하락장에서는 대부분 ETF가 똑같이 "절반 보유"로 보여요.</li>
+            <li>금리·채권형과 상장 200거래일 미만 ETF는 제외. 과거 성적은 최근 3년 일봉에 같은 규칙을 적용했어요(다음 날 시가 체결, 편도 수수료 0.05%, 분배금 반영, 세금 제외, 판 돈의 이자 없음).</li>
           </ol>
           <div class="tw">
             <table data-source="backtest" data-row-key="ticker">
-              <thead><tr><th data-field="name">종목명</th><th data-field="trades">매매 횟수</th><th data-field="win_rate">승률</th><th data-field="avg">매매당 평균</th><th data-field="total">규칙 누적</th><th data-field="buyhold">단순 보유</th></tr></thead>
+              <thead><tr><th data-field="name">종목명</th><th data-field="moves">사고판 횟수</th><th data-field="total">규칙 수익</th><th data-field="buyhold">그냥 보유</th><th data-field="mdd">규칙 최대 하락</th><th data-field="hold_mdd">보유 최대 하락</th></tr></thead>
               <tbody data-draw="bttable"></tbody>
             </table>
           </div>
