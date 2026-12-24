@@ -136,6 +136,34 @@ dash.draw('idx', (el) => {
   }));
 });
 
+KX.PK = { delist: 'alert', gap: 'alert', limit: 'alert', index: 'alert', pdf: 'alert', dist: 'dist', flow: 'flow', inflow: 'inflow', weight: 'weight', rename: 'doc', rule: 'doc', news: 'news' };
+dash.draw('picksnote', (el) => { const p = KX.rows('picks'); if (!p || !p.length) { el.textContent = '매일 아침 자동 정리'; return; }
+  const a = String(p[0].asof || ''); el.textContent = (a ? (+a.slice(5, 7)) + '월 ' + (+a.slice(8, 10)) + '일 기준 · ' : '') + '매일 아침 자동 정리'; });
+dash.draw('picks', (el) => {
+  const p = KX.rows('picks');
+  if (!p) { el.replaceChildren(KX.el('li', 'muted', KX.failed('picks') ? '불러오지 못했어요' : '오늘 목록을 준비하고 있어요.')); return; }
+  if (!p.length) { el.replaceChildren(KX.el('li', 'muted', '오늘은 꼭 볼 만한 일이 없었어요.')); return; }
+  const sig = new Set((KX.rows('signals') || []).map((r) => r.ticker));
+  el.replaceChildren(...p.map((r) => {
+    const li = KX.el('li');
+    const w = 'rank=' + r.rank;
+    li.append(KX.el('i', 'pi p-' + (KX.PK[r.kind] || 'doc'), null, { 'aria-hidden': 'true' }),
+      KX.el('div', 'pt', r.title, { 'data-source': 'picks', 'data-field': 'title', 'data-where': w }),
+      KX.el('div', 'pe', r.easy, { 'data-source': 'picks', 'data-field': 'easy', 'data-where': w }));
+    const m = KX.el('div', 'pm');
+    m.append(KX.el('span', 'src', r.src), KX.el('span', null, r.date));
+    const ts = KX.arr(r.etfs), ns = KX.arr(r.names);
+    ts.slice(0, 4).forEach((t, k) => {
+      const nm = ns[k] || t;
+      if (sig.has(t)) { const b = KX.el('button', 'chip', nm, { type: 'button', 'aria-label': nm + ' 자세히 보기' }); b.addEventListener('click', () => KX.openSig(t)); m.append(b); }
+      else m.append(KX.el('span', 'chip', nm));
+    });
+    if (ts.length > 4) m.append(KX.el('span', null, '외 ' + (ts.length - 4) + '개'));
+    if (r.url) m.append(KX.el('a', null, r.kind === 'news' ? '기사 보기 ↗' : '네이버에서 보기 ↗', { href: r.url, target: '_blank', rel: 'noopener' }));
+    li.append(m);
+    return li;
+  }));
+});
 dash.draw('focus', (el) => {
   const f = KX.rows('focus');
   if (!f) { el.textContent = KX.failed('focus') ? '불러오지 못했어요' : '—'; return; }
