@@ -363,11 +363,11 @@ dash.draw('pfchart', (el) => {
   const P = d3.utcParse('%Y-%m-%d');
   const a = h.map((d) => ({ date: P(d.date), v: +d.ret_pct })), k = h.filter((d) => d.kospi_pct != null).map((d) => ({ date: P(d.date), v: +d.kospi_pct }));
   requestAnimationFrame(() => {
-    const W = el.clientWidth || 600, H = 220, m = { l: 8, r: 52, t: 10, b: 24 };
+    const W = el.clientWidth || 600, H = 220, m = { l: 24, r: 52, t: 10, b: 24 };
     const x = d3.scaleUtc().domain(d3.extent(a, (p) => p.date)).range([m.l, W - m.r]);
     const y = d3.scaleLinear().domain(d3.extent([...a, ...k, { v: 0 }], (p) => p.v)).nice().range([H - m.b, m.t]);
     const svg = d3.select(el).append('svg').attr('width', W).attr('height', H);
-    svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 110))).tickFormat(d3.utcFormat('%m.%d'))).call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)')).call((g) => g.selectAll('line').style('stroke', 'var(--cds-chart-axis)'));
+    svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')').call((a.length <= Math.max(2, Math.floor(W / 70)) ? d3.axisBottom(x).tickValues(a.map((p) => p.date)) : d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 110)))).tickFormat(d3.utcFormat('%m.%d'))).call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)')).call((g) => g.selectAll('line').style('stroke', 'var(--cds-chart-axis)'));
     svg.append('g').attr('transform', 'translate(' + (W - m.r) + ',0)').call(d3.axisRight(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat((t) => t + '%')).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'));
     const line = d3.line().x((p) => x(p.date)).y((p) => y(p.v));
     if (k.length > 1) svg.append('path').datum(k).attr('d', line).style('fill', 'none').style('stroke', 'var(--color-fg-muted)').style('stroke-width', 1.5).style('stroke-dasharray', '4 3');
