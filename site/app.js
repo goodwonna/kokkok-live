@@ -19,7 +19,7 @@ window.KX = {
 
 dash.calc('sigsum', {
   title: '시그널별 개수',
-  description: '오늘 전부 보유·절반 보유 ETF 수, 오늘 바뀐 ETF 수, 기준가 3% 안 ETF 수',
+  description: '오늘 보유 중·현금 대기 ETF 수, 오늘 바뀐 ETF 수, 기준가 3% 안 ETF 수',
   inputs: ['signals'],
   fn: (signals) => { const c = (k) => signals.filter((s) => k.includes(s.sig)).length; return [{ full: c(['full', 'buy']), half: c(['half', 'sell']), chg: c(['buy', 'sell']), near: signals.filter((s) => s.sig !== 'na' && s.gap_pct != null && Math.abs(s.gap_pct) < 3).length }]; }
 });
@@ -138,7 +138,7 @@ dash.draw('idx', (el) => {
 
 KX.PK = { delist: 'alert', gap: 'alert', limit: 'alert', index: 'alert', pdf: 'alert', dist: 'dist', flow: 'flow', inflow: 'inflow', weight: 'weight', rename: 'doc', rule: 'doc', news: 'news' };
 dash.draw('picksnote', (el) => { const p = KX.rows('picks'); if (!p || !p.length) { el.textContent = '매일 아침 자동 정리'; return; }
-  const a = String(p[0].asof || ''); el.textContent = (a ? (+a.slice(5, 7)) + '월 ' + (+a.slice(8, 10)) + '일 기준 · ' : '') + '매일 아침 자동 정리'; });
+  const a = String(p[0].asof || ''); el.textContent = (a ? (+a.slice(5, 7)) + '월 ' + (+a.slice(8, 10)) + '일 기준 · ' : '') + '하루 세 번 자동 정리(아침·장 마감·저녁)'; });
 dash.draw('picks', (el) => {
   const p = KX.rows('picks');
   if (!p) { el.replaceChildren(KX.el('li', 'muted', KX.failed('picks') ? '불러오지 못했어요' : '오늘 목록을 준비하고 있어요.')); return; }
@@ -397,7 +397,7 @@ dash.draw('sigstats', (el) => {
   if (d.status !== 'ok' || !d.data || !d.data.length) { el.textContent = KX.failed('signals') ? '시그널을 불러오지 못했어요' : '—'; return; }
   const r = d.data[0];
   const st = (k, f, c) => { const s = KX.el('div', 'stat'); const kk = KX.el('div', 'k'); kk.append(KX.el('i', 'st-' + ({ full: 'buy', half: 'wait', chg: 'hot', near: 'near' }[f] || f)), k); s.append(kk); s.append(KX.el('div', 'n ' + (c || ''), r[f] + '개', { 'data-source': 'sigsum', 'data-field': f, 'data-row': '0' })); return s; };
-  el.replaceChildren(st('전부 보유', 'full', 'rise'), st('절반 보유', 'half', 'fall'), st('오늘 바뀐 ETF', 'chg'), st('기준가 3% 안', 'near'));
+  el.replaceChildren(st('보유 중', 'full', 'rise'), st('현금 대기', 'half', 'fall'), st('오늘 바뀐 ETF', 'chg'), st('기준가 3% 안', 'near'));
 });
 
 KX.ladder = (s, big) => {
@@ -410,10 +410,10 @@ KX.ladder = (s, big) => {
   if (big) { const tx = KX.el('span', 'tx', '지금 ' + KX.n(c)); tx.style.left = pos + '%'; const tl = KX.el('span', 'tl', '기준가 ' + KX.n(l)); tl.style.left = '50%'; bar.append(tx, tl); }
   wrap.append(bar);
   if (big) {
-    const lg = KX.el('div', 'lb2-s'); lg.append(KX.el('span', 'fall', '← 기준가 아래: 절반 보유'), KX.el('span', 'rise', '기준가 위: 전부 보유 →')); wrap.append(lg);
+    const lg = KX.el('div', 'lb2-s'); lg.append(KX.el('span', 'fall', '← 기준가 아래: 현금 대기'), KX.el('span', 'rise', '기준가 위: 보유 중 →')); wrap.append(lg);
     const msg = KX.el('div', 'pmsg');
     msg.append(KX.el('b', null, '지금 가격은 기준가보다 ' + KX.pct(g) + (g >= 0 ? ' 위예요' : ' 아래예요')),
-      KX.el('span', null, g >= 0 ? '종가가 ' + KX.n(l) + '원 아래로 내려가면 다음 거래일 시가에 절반을 팔아요.' : '종가가 ' + KX.n(l) + '원을 넘으면 다음 거래일 시가에 절반을 다시 채워요.'));
+      KX.el('span', null, g >= 0 ? '종가가 ' + KX.n(l) + '원 아래로 내려가면 다음 거래일 시가에 전부 팔아요.' : '종가가 ' + KX.n(l) + '원을 넘으면 다음 거래일 시가에 다시 사요.'));
     wrap.append(msg);
   }
   return wrap;
@@ -448,7 +448,7 @@ dash.draw('sigpick', (el) => {
   inp.addEventListener('blur', () => setTimeout(() => { res.hidden = true; }, 150));
   q.append(inp, res);
   const sel = KX.el('select', 'pick', null, { 'aria-label': 'ETF 목록에서 고르기' });
-  [['sell', '절반 팔기'], ['buy', '절반 채우기'], ['full', '전부 보유'], ['half', '절반 보유'], ['na', '시그널 제외']].forEach(([k, t]) => {
+  [['sell', '매도'], ['buy', '매수'], ['full', '보유 중'], ['half', '현금 대기'], ['na', '시그널 제외']].forEach(([k, t]) => {
     const g = ss.filter((x) => x.sig === k); if (!g.length) return;
     const og = KX.el('optgroup', null, null, { label: t + ' (' + g.length + ')' });
     g.forEach((x) => { const o = KX.el('option', null, x.name, { value: x.ticker }); if (x.ticker === KX.st.sig) o.selected = true; og.append(o); });
@@ -520,7 +520,7 @@ KX.etfView = (el, t, redraw) => {
     if (has) {
       const a = sec('지금 할 일', '오늘 종가로 계산했어요');
       a.append(tiles([['기준가', KX.n(s.line), '200거래일 평균', null, 'line', 's'], ['기준가와 차이', KX.pct(s.gap_pct), s.gap_pct >= 0 ? '기준가 위' : '기준가 아래', KX.cls(s.gap_pct), 'gap_pct', 's'],
-        ['지금 상태', (s.sig === 'full' || s.sig === 'buy') ? '전부 보유' : '절반 보유', s.since ? KX.dstr(s.since) + '부터' : '', null]], 3));
+        ['지금 상태', (s.sig === 'full' || s.sig === 'buy') ? '보유 중' : '현금 대기', s.since ? KX.dstr(s.since) + '부터' : '', null]], 3));
       const ld = KX.el('div', 'dv-lad'); ld.append(KX.ladder(s, true)); a.append(ld);
     } else if (s.why || s.label) { const a = sec('지금 할 일'); a.append(KX.el('p', 'dv-why', s.why || '금리형 ETF는 현금 대기용이라 매매 시그널을 내지 않아요.')); }
     if (h) { const a = sec('모의 투자 (기존 규칙)'); const p = KX.el('p', 'dv-mine');
@@ -550,13 +550,13 @@ KX.etfView = (el, t, redraw) => {
       a.querySelector('.dv-h').append(sg);
       const daily = KX.st.crange === 'd';
       const lg = KX.el('div', 'legend');
-      (daily ? [['종가', 'var(--color-fg)'], ...(has ? [['기준가 (200일 평균)', '#e09c00']] : [])] : [['주간 종가', 'var(--color-fg)']])
+      (daily ? [['종가', 'var(--color-fg)'], ['20일선', '#3b82f6'], ['60일선', '#14b8a6'], ...(has ? [['기준가 (200일 평균)', '#e09c00']] : [])] : [['주간 종가', 'var(--color-fg)']])
         .forEach(([tt, cc]) => { const sp = KX.el('span'); const i = KX.el('i'); i.style.background = cc; sp.append(i, tt); lg.append(sp); });
-      const ch = KX.el('div', 'chart', null, { role: 'img', 'aria-label': nm + (daily ? ' 최근 120거래일 종가와 기준가' : ' 주간 종가 추이') });
+      const ch = KX.el('div', 'chart', null, { role: 'img', 'aria-label': nm + (daily ? ' 최근 120거래일 종가, 20일선, 60일선, 기준가' : ' 주간 종가 추이') });
       a.append(lg, ch);
       const fact = [['기준가', KX.n(s.line)], ['20일선', KX.n(s.ma20)], ['60일선', KX.n(s.ma60)], ['52주 최고', KX.n(e.high52)], ['52주 최저', KX.n(e.low52)], ['RSI(14)', s.rsi == null ? '—' : d3.format('.0f')(s.rsi)]];
       const b = sec('차트 속 숫자', s.trend || null); b.append(tiles(fact.map(([kk, vv]) => [kk, vv]), 3));
-      const pts = daily ? dd.map((d) => ({ date: d3.utcParse('%Y-%m-%d')(d[0]), c: +d[1], a: d[2] == null ? NaN : +d[2] }))
+      const pts = daily ? dd.map((d) => ({ date: d3.utcParse('%Y-%m-%d')(d[0]), c: +d[1], a: d[2] == null ? NaN : +d[2], m20: d[3] == null ? NaN : +d[3], m60: d[4] == null ? NaN : +d[4] }))
         : hist.slice(-KX.st.crange).map((d) => ({ date: d3.utcParse('%Y-%m-%d')(d[0]), c: +d[1] }));
       requestAnimationFrame(() => KX.dvChart(ch, pts, daily, has ? s : null));
     }
@@ -570,13 +570,13 @@ KX.etfView = (el, t, redraw) => {
       ['최대 하락', KX.pct(s.bt_mdd), '그냥 보유 ' + KX.pct(s.bt_hold_mdd), 'fall']], 4));
     const hh = KX.arr(e && e.hist);
     if (hh.length > 1 && lg2.length) {
-      const pairs = lg2.map((r) => (r[1] === '절반 채우기' ? [r[0], r[2], null, null, null, null, null, '절반 채우기'] : [null, null, r[0], r[2], null, null, null, null, '절반 팔기']));
-      const bh = KX.el('div', 'dv-sub', '차트로 보는 절반 팔기·채우기');
+      const pairs = lg2.map((r) => ((r[1] === '매수' || r[1] === '매수') ? [r[0], r[2], null, null, null, null, null, '매수'] : [null, null, r[0], r[2], null, null, null, null, '매도']));
+      const bh = KX.el('div', 'dv-sub', '차트로 보는 매수·매도');
       const lgb = KX.el('div', 'legend bt-lg');
-      [['▲', '절반 채우기', 'var(--rise)'], ['▼', '절반 팔기', 'var(--fall)']].forEach(([sy, tt, cc]) => { const sp = KX.el('span'); const i = KX.el('b', 'tri', sy); i.style.color = cc; sp.append(i, ' ' + tt); lgb.append(sp); });
+      [['▲', '매수', 'var(--rise)'], ['▼', '매도', 'var(--fall)']].forEach(([sy, tt, cc]) => { const sp = KX.el('span'); const i = KX.el('b', 'tri', sy); i.style.color = cc; sp.append(i, ' ' + tt); lgb.append(sp); });
       const sgb = KX.el('div', 'seg bt-seg', null, { role: 'group', 'aria-label': '차트 구간' });
       lgb.append(sgb);
-      const chb = KX.el('div', 'chart', null, { role: 'img', 'aria-label': (s.name || '') + ' 3년 주간 종가와 절반 팔기·채우기 시점' });
+      const chb = KX.el('div', 'chart', null, { role: 'img', 'aria-label': (s.name || '') + ' 3년 주간 종가와 매수·매도 시점' });
       a.append(bh, lgb, chb, KX.el('p', 'dv-note bt-hint', '구간 버튼으로 확대하고, 차트를 옆으로 끌어서 옮겨 보세요. PC에서는 마우스 휠로도 확대돼요.'));
       requestAnimationFrame(() => KX.btChart(chb, hh, pairs, sgb));
     }
@@ -585,11 +585,11 @@ KX.etfView = (el, t, redraw) => {
       const tw = KX.el('div', 'tw dv-tbl'); const tt = KX.el('table'); const th = KX.el('thead'); const tr0 = KX.el('tr');
       ['날짜', '한 일', '시가'].forEach((x) => tr0.append(KX.el('th', null, x))); th.append(tr0); tt.append(th);
       const tbd = KX.el('tbody');
-      [...lg2].reverse().forEach((r) => { const tr = KX.el('tr'); const rs = KX.el('td'); rs.append(KX.el('span', 'bd ' + (r[1] === '절반 채우기' ? 's-buy' : 's-sell'), r[1]));
+      [...lg2].reverse().forEach((r) => { const tr = KX.el('tr'); const rs = KX.el('td'); rs.append(KX.el('span', 'bd ' + ((r[1] === '매수' || r[1] === '매수') ? 's-buy' : 's-sell'), r[1]));
         tr.append(KX.el('td', null, r[0]), rs, KX.el('td', null, KX.n(r[2]))); tbd.append(tr); });
       tt.append(tbd); tw.append(tt); a.append(tw);
     }
-    a.append(KX.el('p', 'dv-note', '종가가 기준가를 넘거나 내려간 다음 거래일 시가에 절반씩 움직였다고 계산했어요. 편도 수수료 0.05%, 분배금 반영, 세금과 판 돈의 이자는 넣지 않았어요. 과거 성적이라 앞으로를 보장하지 않아요.'));
+    a.append(KX.el('p', 'dv-note', '종가가 기준가를 넘거나 내려간 다음 거래일 시가에 전부 사고팔았다고 계산했어요. 편도 수수료 0.05%, 분배금 반영, 세금과 판 돈의 이자는 넣지 않았어요. 과거 성적이라 앞으로를 보장하지 않아요.'));
   }
   el.append(v);
 };
@@ -650,14 +650,14 @@ KX.btChart = (ch, hh, lg, seg) => {
 };
 KX.dvChart = (ch, pts, daily, s) => {
   const W = ch.clientWidth || 560, H = 260, m = { l: 8, r: 60, t: 10, b: 24 };
-  const vals = pts.flatMap((p) => daily ? [p.c, p.a] : [p.c]).filter((v) => v != null && !isNaN(v));
+  const vals = pts.flatMap((p) => daily ? [p.c, p.a, p.m20, p.m60] : [p.c]).filter((v) => v != null && !isNaN(v));
   const x = d3.scaleUtc().domain(d3.extent(pts, (p) => p.date)).range([m.l, W - m.r]);
   const y = d3.scaleLinear().domain(d3.extent(vals)).nice().range([H - m.b, m.t]);
   const svg = d3.select(ch).append('svg').attr('width', W).attr('height', H);
   svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 110))).tickFormat(d3.utcFormat(daily ? '%m.%d' : '%y.%m'))).call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)')).call((g) => g.selectAll('line').style('stroke', 'var(--cds-chart-axis)'));
   svg.append('g').attr('transform', 'translate(' + (W - m.r) + ',0)').call(d3.axisRight(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((tt) => d3.format(',')(tt))).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'));
   const ln = (f, col, wd) => svg.append('path').datum(pts.filter((p) => !isNaN(p[f]))).attr('d', d3.line().x((p) => x(p.date)).y((p) => y(p[f]))).style('fill', 'none').style('stroke', col).style('stroke-width', wd);
-  if (daily) { ln('a', '#e09c00', 2.2); }
+  if (daily) { ln('m60', '#14b8a6', 1.6); ln('m20', '#3b82f6', 1.6); ln('a', '#e09c00', 2.2); }
   else svg.append('path').datum(pts).attr('d', d3.area().x((p) => x(p.date)).y0(H - m.b).y1((p) => y(p.c))).style('fill', 'var(--color-fg)').style('opacity', 0.05);
   ln('c', 'var(--color-fg)', 2);
   const tip = d3.select(ch).append('div').attr('class', 'tip').style('display', 'none');
@@ -665,7 +665,7 @@ KX.dvChart = (ch, pts, daily, s) => {
   svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', Math.max(0, W - m.l - m.r)).attr('height', H - m.t - m.b).style('fill', 'transparent')
     .on('pointermove', (ev) => { const [mx, my] = d3.pointer(ev, ch); const dt = x.invert(mx); const p = pts.reduce((q, r) => Math.abs(r.date - dt) < Math.abs(q.date - dt) ? r : q);
       dot.style('display', null).attr('cx', x(p.date)).attr('cy', y(p.c));
-      tip.style('display', null).style('left', Math.max(0, Math.min(mx + 10, W - 200)) + 'px').style('top', Math.max(0, my - 36) + 'px').text(d3.utcFormat(daily ? '%m.%d' : '%Y.%m.%d')(p.date) + '  종가 ' + d3.format(',')(p.c) + (daily && !isNaN(p.a) ? ' · 기준가 ' + d3.format(',')(p.a) : '')); })
+      tip.style('display', null).style('left', Math.max(0, Math.min(mx + 10, W - 200)) + 'px').style('top', Math.max(0, my - 36) + 'px').text(d3.utcFormat(daily ? '%m.%d' : '%Y.%m.%d')(p.date) + '  종가 ' + d3.format(',')(p.c) + (daily && !isNaN(p.m20) ? ' · 20일선 ' + d3.format(',')(p.m20) : '') + (daily && !isNaN(p.m60) ? ' · 60일선 ' + d3.format(',')(p.m60) : '') + (daily && !isNaN(p.a) ? ' · 기준가 ' + d3.format(',')(p.a) : '')); })
     .on('pointerleave', () => { tip.style('display', 'none'); dot.style('display', 'none'); });
 };
 
@@ -677,7 +677,7 @@ dash.draw('sigdetail', (el) => {
 });
 
 KX.RANKS = {
-  near: { head: '기준가와 차이', desc: '종가가 기준가(200거래일 평균)에 가까운 순이에요. 곧 절반 팔기나 절반 채우기가 나올 수 있는 ETF예요.',
+  near: { head: '기준가와 차이', desc: '종가가 기준가(200거래일 평균)에 가까운 순이에요. 곧 매도나 매수 신호가 나올 수 있는 ETF예요.',
     pick: (s) => s.line != null && s.gap_pct != null, sort: (a, b) => Math.abs(a.gap_pct) - Math.abs(b.gap_pct),
     val: (s) => [KX.pct(s.gap_pct), KX.cls(s.gap_pct)], sub: (s) => '기준가 ' + KX.n(s.line) + '원' },
   dd: { head: '줄인 하락 폭', desc: '최근 3년 중 가장 크게 빠졌을 때, 그냥 들고 있는 것보다 이 규칙이 덜 빠진 폭이 큰 순이에요. 과거 성적이라 앞으로를 보장하진 않아요.',
