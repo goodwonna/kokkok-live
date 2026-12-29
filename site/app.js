@@ -139,6 +139,46 @@ dash.draw('idx', (el) => {
 KX.PK = { delist: 'alert', gap: 'alert', limit: 'alert', index: 'alert', pdf: 'alert', dist: 'dist', flow: 'flow', inflow: 'inflow', weight: 'weight', rename: 'doc', rule: 'doc', news: 'news' };
 dash.draw('picksnote', (el) => { const p = KX.rows('picks'); if (!p || !p.length) { el.textContent = '매일 아침 자동 정리'; return; }
   const a = String(p[0].asof || ''); el.textContent = (a ? (+a.slice(5, 7)) + '월 ' + (+a.slice(8, 10)) + '일 기준 · ' : '') + '하루 세 번 자동 정리(아침·장 마감·저녁)'; });
+
+// ---- mk25 오늘 한눈에
+dash.draw('gldate', (el) => { const r = (KX.rows('pf_summary') || [])[0]; el.textContent = r && r.asof ? KX.dstr(r.asof) + ' 장 마감 기준 · 매일 자동 정리' : '—'; });
+dash.draw('glacct', (el) => {
+  const r = (KX.rows('pf_summary') || [])[0]; if (!r) { el.textContent = '—'; return; }
+  const sg = (v) => KX.el('span', v > 0 ? 'up' : v < 0 ? 'dn' : null, (v > 0 ? '+' : '') + d3.format(',')(v) + '원');
+  const v = KX.el('div', 'gv', KX.won(r.value));
+  const s1 = KX.el('div', 'gs'); s1.append('오늘 ', sg(r.day_pnl), ' · 누적 ', KX.el('span', r.ret_pct > 0 ? 'up' : r.ret_pct < 0 ? 'dn' : null, KX.pct(r.ret_pct, 2)));
+  const m = KX.el('div', 'gm', (r.kospi_pct != null ? '같은 기간 코스피 ' + KX.pct(r.kospi_pct, 2) + ' · ' : '') + '가상 1,000만원, ' + r.since + ' 시작');
+  el.replaceChildren(v, s1, m);
+  const h = KX.rows('pf_history') || [];
+  if (h.length > 1) { const W = 300, H = 46, x = d3.scaleLinear().domain([0, h.length - 1]).range([2, W - 2]), y = d3.scaleLinear().domain(d3.extent(h, (d) => +d.ret_pct)).nice().range([H - 3, 3]);
+    const svg = d3.create('svg').attr('class', 'gspark').attr('viewBox', '0 0 ' + W + ' ' + H).attr('preserveAspectRatio', 'none').attr('width', '100%').attr('aria-hidden', 'true');
+    svg.append('path').attr('d', d3.line().x((d, i) => x(i)).y((d) => y(+d.ret_pct))(h)); el.append(svg.node()); }
+});
+dash.draw('glsig', (el) => {
+  const ss = KX.rows('signals'); if (!ss) { el.textContent = '—'; return; }
+  const by = ss.filter((s) => s.sig === 'buy'), sl = ss.filter((s) => s.sig === 'sell');
+  const box = KX.el('div', 'gsig');
+  const b = (c, n, l) => { const d = KX.el('div', 'b ' + c); d.append(KX.el('div', 'n', n + '개'), KX.el('div', 'l', l)); return d; };
+  box.append(b('buy', by.length, '매수 신호'), b('sell', sl.length, '매도 신호'));
+  const nm = KX.el('div', 'gnames');
+  [...by, ...sl].slice(0, 6).forEach((s) => { const bt = KX.el('button', null, (s.sig === 'buy' ? '▲ ' : '▼ ') + s.name, { type: 'button' }); bt.addEventListener('click', () => KX.openSig(s.ticker)); nm.append(bt); });
+  if (!by.length && !sl.length) nm.append(KX.el('span', 'gbar-l', '오늘은 새 신호가 없어요. 어제와 같이 들고 가요.'));
+  const on = ss.filter((s) => s.sig === 'full' || s.sig === 'buy').length, off = ss.filter((s) => s.sig === 'half' || s.sig === 'sell').length, tot = on + off || 1;
+  const bar = KX.el('div', 'gbar'); const i1 = KX.el('i'); i1.style.width = (on / tot * 100) + '%'; i1.style.background = '#e5263b'; const i2 = KX.el('i'); i2.style.width = (off / tot * 100) + '%'; i2.style.background = '#9db8f5'; bar.append(i1, i2);
+  const bl = KX.el('div', 'gbar-l'); bl.append(KX.el('span', null, '보유 중 ' + on + '개'), KX.el('span', null, '현금 대기 ' + off + '개'));
+  const more = KX.el('button', 'gmore', '전체 시그널 보기 →', { type: 'button' }); more.addEventListener('click', () => KX.show('signals', true));
+  el.replaceChildren(box, nm, bar, bl, more);
+});
+dash.draw('glnews', (el) => {
+  const p = KX.rows('picks'); if (!p) { el.textContent = '—'; return; }
+  const ul = KX.el('ul', 'gnews');
+  p.slice(0, 3).forEach((r) => { const li = KX.el('li'); li.append(KX.el('i', 'pi p-' + (KX.PK[r.kind] || 'doc'), null, { 'aria-hidden': 'true' }), KX.el('span', null, r.title)); ul.append(li); });
+  if (!p.length) ul.append(KX.el('li', null, '오늘은 꼭 볼 만한 일이 없었어요.'));
+  const more = KX.el('button', 'gmore', (p.length > 3 ? '전체 ' + p.length + '개 자세히 보기' : '자세히 보기') + ' →', { type: 'button' });
+  more.addEventListener('click', () => { KX.show('portfolio', true); document.getElementById('pf-picks').scrollIntoView({ behavior: 'smooth' }); });
+  el.replaceChildren(ul, more);
+});
+
 dash.draw('picks', (el) => {
   const p = KX.rows('picks');
   if (!p) { el.replaceChildren(KX.el('li', 'muted', KX.failed('picks') ? '불러오지 못했어요' : '오늘 목록을 준비하고 있어요.')); return; }
